@@ -1,0 +1,140 @@
+{
+  "target": "https://www.marca.com/mx/",
+  "started_utc": "2026-12-03T05:42:42.764428+00:00",
+  "finished_utc": "2026-12-03T05:43:16.699485+00:00",
+  "passed": 26,
+  "failed": 0,
+  "total": 26,
+  "results": [
+    {
+      "name": "Portada responde 200",
+      "passed": true,
+      "detail": "HTTP 200 en 0.97s, 563360 bytes"
+    },
+    {
+      "name": "Portada carga en menos de 5s",
+      "passed": true,
+      "detail": "0.97s"
+    },
+    {
+      "name": "Título contiene MARCA México",
+      "passed": true,
+      "detail": "title presente"
+    },
+    {
+      "name": "Título no vacío",
+      "passed": true,
+      "detail": "MARCA México - Diario deportivo líder en México"
+    },
+    {
+      "name": "Meta description presente",
+      "passed": true,
+      "detail": "description encontrada"
+    },
+    {
+      "name": "Canonical es marca.com/mx/",
+      "passed": true,
+      "detail": "canonical ok"
+    },
+    {
+      "name": "Idioma es-MX",
+      "passed": true,
+      "detail": "lang=\"es-MX\""
+    },
+    {
+      "name": "Viewport para móvil presente",
+      "passed": true,
+      "detail": "viewport ok"
+    },
+    {
+      "name": "Charset UTF-8",
+      "passed": true,
+      "detail": "utf-8"
+    },
+    {
+      "name": "Sección Fútbol responde 200",
+      "passed": true,
+      "detail": "/futbol.html HTTP 200 en 11.62s"
+    },
+    {
+      "name": "Sección Liga MX responde 200",
+      "passed": true,
+      "detail": "/futbol/liga-mx.html HTTP 200 en 3.35s"
+    },
+    {
+      "name": "Sección Motor responde 200",
+      "passed": true,
+      "detail": "/motor.html HTTP 200 en 1.64s"
+    },
+    {
+      "name": "Sección Otros deportes responde 200",
+      "passed": true,
+      "detail": "/otros-deportes.html HTTP 200 en 0.71s"
+    },
+    {
+      "name": "Sección Actualidad responde 200",
+      "passed": true,
+      "detail": "/actualidad.html HTTP 200 en 1.61s"
+    },
+    {
+      "name": "Sección Trending responde 200",
+      "passed": true,
+      "detail": "/trending.html HTTP 200 en 0.96s"
+    },
+    {
+      "name": "Sección Videos responde 200",
+      "passed": true,
+      "detail": "/videos.html HTTP 200 en 6.15s"
+    },
+    {
+      "name": "Portada tiene al menos 50 enlaces a artículos",
+      "passed": true,
+      "detail": "109 artículos con fecha"
+    },
+    {
+      "name": "Portada menciona Liga MX",
+      "passed": true,
+      "detail": "Liga MX presente"
+    },
+    {
+      "name": "Portada menciona Selección",
+      "passed": true,
+      "detail": "Selección presente"
+    },
+    {
+      "name": "Artículo real abre 200",
+      "passed": true,
+      "detail": "https://www.marca.com/mx/futbol/liga-mx/2026/12/03/israel-reyes-rechaza-abogados-fmf-toma-decision-s HTTP 200 en 0.90s"
+    },
+    {
+      "name": "RSS de portada responde 200 y es XML",
+      "passed": true,
+      "detail": "HTTP 200 en 2.54s"
+    },
+    {
+      "name": "robots.txt responde 200",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Carga ligera: 10/10 peticiones 200",
+      "passed": true,
+      "detail": "10/10 OK, p95 2.64s, total 2.83s"
+    },
+    {
+      "name": "Carga ligera: p95 menor a 5s",
+      "passed": true,
+      "detail": "p95 2.64s"
+    },
+    {
+      "name": "HTML tiene al menos un H1",
+      "passed": true,
+      "detail": "h1 presente"
+    },
+    {
+      "name": "Imágenes con alt (menos del 20% sin alt)",
+      "passed": true,
+      "detail": "60 imgs, 0 sin alt"
+    }
+  ]
+}
