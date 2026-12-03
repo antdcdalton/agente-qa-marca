@@ -138,6 +138,49 @@ La app nativa no se puede probar automáticamente desde una página web. Se prue
 
 Anota en cada paso: pasa / falla / lento. Eso es tu reporte de la app.
 
+## 9b. Apartado para subir casos a mano (el sistema los vuelve automatizados)
+
+A veces hay que agregar más casos sin tocar código. Para eso está `casos_manuales.json`.
+
+1. Abre `casos_manuales.json` en tu Mac con cualquier editor de texto.
+2. Agrega un caso nuevo copiando este formato (no borres los que ya están si no quieres):
+
+```json
+{"id": "MAN-05", "nombre": "Sección Boxeo responde 200", "tipo": "status_200", "url": "https://www.marca.com/mx/boxeo.html"}
+```
+
+3. Tipos que entiende el sistema:
+
+| Tipo | Qué hace | Campos extra |
+|---|---|---|
+| `status_200` | La URL debe responder 200 | ninguno |
+| `contiene_texto` | La página debe contener ese texto | `"texto": "Toluca"` |
+| `tiempo_max` | La página debe cargar en menos de X segundos | `"segundos": 4` |
+
+Ejemplo de los 3 tipos:
+
+```json
+[
+  {"id": "MAN-01", "nombre": "Boxeo responde 200", "tipo": "status_200", "url": "https://www.marca.com/mx/boxeo.html"},
+  {"id": "MAN-02", "nombre": "Últimas noticias menciona Toluca", "tipo": "contiene_texto", "url": "https://www.marca.com/mx/ultimas-noticias.html", "texto": "Toluca"},
+  {"id": "MAN-03", "nombre": "Portada en menos de 4s", "tipo": "tiempo_max", "url": "https://www.marca.com/mx/", "segundos": 4}
+]
+```
+
+4. Corre solo tus casos manuales:
+
+```bash
+python3 agente_qa_marca.py --only manuales --casos casos_manuales.json --out reporte-manuales.json
+```
+
+5. O corre todo (26 automáticos + tus manuales):
+
+```bash
+python3 agente_qa_marca.py --casos casos_manuales.json --out reporte.json
+```
+
+Con los 4 casos de ejemplo, el total pasa de 26/26 a 30/30. Si un caso está incompleto o el tipo no existe, el agente lo salta, te avisa y sigue con los demás, no rompe toda la corrida.
+
 ## 10. Solución de problemas
 
 | Problema | Qué hacer |

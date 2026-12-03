@@ -74,6 +74,65 @@ class TestResult:  # Define la clase TestResult: representa el resultado de una 
 
 
 # ============================================================================
+# ManualCase — UN caso subido A MANO por el usuario en un archivo JSON.
+# Buena práctica: el usuario no toca código para agregar casos, solo edita
+# un JSON con id, nombre, tipo y url. El sistema lo transforma en prueba.
+# Tipos válidos: status_200 (la URL responde 200), contiene_texto (la página
+# contiene ese texto), tiempo_max (la página carga en menos de X segundos).
+# Ejemplo en casos_manuales.json:
+#   {"id": "MAN-01", "nombre": "Boxeo responde 200", "tipo": "status_200",
+#    "url": "https://www.marca.com/mx/boxeo.html"}
+# ============================================================================
+@dataclass  # Decorador: crea la clase de datos ManualCase
+class ManualCase:  # Define la clase ManualCase: un caso manual subido en JSON
+    """Un caso manual: id, nombre, tipo, URL, y texto/segundos según el tipo."""  # Docstring: explica la clase
+    id: str  # Guarda el id del caso, ej. MAN-01, para identificarlo en el reporte
+    nombre: str  # Guarda el nombre legible del caso, ej. "Boxeo responde 200"
+    tipo: str  # Guarda el tipo: status_200, contiene_texto o tiempo_max
+    url: str  # Guarda la URL que se va a probar
+    texto: str = ""  # Guarda el texto a buscar, solo se usa si tipo es contiene_texto
+    segundos: float = 0.0  # Guarda el tiempo máximo, solo se usa si tipo es tiempo_max
+
+
+# ============================================================================
+# ManualCaseLoader — SOLO lee el archivo JSON de casos manuales.
+# Buena práctica: si el archivo no existe o trae un caso incompleto, avisa
+# y sigue con los demás, no rompe toda la corrida por un caso mal escrito.
+# ============================================================================
+class ManualCaseLoader:  # Define la clase ManualCaseLoader: carga casos manuales desde JSON
+    """Carga casos manuales desde un JSON: devuelve la lista, o lista vacía si falla."""  # Docstring: explica la clase
+
+    @staticmethod  # Decorador: método estático, no depende de la instancia
+    def load(path: str) -> List[ManualCase]:  # Método load: lee el JSON y devuelve la lista de casos
+        """Lee path, valida cada caso y devuelve solo los válidos con id, nombre, tipo y url."""  # Docstring: explica el método
+        try:  # Abre el bloque try: si el archivo no existe o el JSON está roto, se captura abajo
+            with open(path, "r", encoding="utf-8") as file:  # Abre el archivo JSON en modo lectura UTF-8
+                data = json.load(file)  # Parsea el JSON a una lista de diccionarios
+        except FileNotFoundError:  # Si el archivo no existe, entra aquí
+            print(f"Archivo de casos manuales no encontrado: {path}")  # Avisa qué archivo no se encontró
+            return []  # Devuelve lista vacía: no hay casos manuales que correr
+        except Exception as error:  # Si el JSON está roto o no se puede leer, entra aquí
+            print(f"No se pudieron leer los casos manuales de {path}: {error}")  # Avisa el error exacto
+            return []  # Devuelve lista vacía: no se corre ningún caso manual
+        cases: List[ManualCase] = []  # Crea la lista vacía donde se guardan los casos válidos
+        for item in data if isinstance(data, list) else []:  # Recorre cada elemento, solo si el JSON es una lista
+            if not isinstance(item, dict):  # Si el elemento no es un dict, no es un caso válido
+                continue  # Salta ese elemento y sigue con el siguiente
+            if not all(k in item for k in ("id", "nombre", "tipo", "url")):  # Si le falta id, nombre, tipo o url, no es válido
+                print(f"Caso manual incompleto, se salta: {item}")  # Avisa qué caso se saltó y por qué
+                continue  # Salta ese caso y sigue con el siguiente
+            cases.append(ManualCase(  # Crea el caso manual con los datos del JSON
+                id=str(item["id"]),  # Pasa el id como texto
+                nombre=str(item["nombre"]),  # Pasa el nombre como texto
+                tipo=str(item["tipo"]),  # Pasa el tipo como texto
+                url=str(item["url"]),  # Pasa la URL como texto
+                texto=str(item.get("texto", "")),  # Pasa el texto si viene, o "" si no viene
+                segundos=float(item.get("segundos", 0) or 0),  # Pasa los segundos si vienen, o 0 si no vienen
+            ))  # Cierra la creación del ManualCase
+        return cases  # Devuelve la lista de casos manuales válidos
+
+
+# ============================================================================
 # HttpResponse — LA respuesta cruda de UNA petición HTTP.
 # Buena práctica: devolver un objeto con nombre, no una tupla (status, body,
 # tiempo, headers) donde es fácil confundir el orden al desempaquetar.
@@ -244,6 +303,7 @@ class MarcaQAAgent:  # Define la clase MarcaQAAgent: orquesta las 26 pruebas de 
         "feeds": "2 pruebas: RSS y robots.txt",  # Grupo feeds: qué pruebas incluye
         "carga": "2 pruebas: carga ligera 10/10 y p95",  # Grupo carga: qué pruebas incluye
         "html": "2 pruebas: H1 e imágenes sin alt",  # Grupo html: qué pruebas incluye
+        "manuales": "N pruebas: casos subidos a mano en JSON con --casos",  # Grupo manuales: los casos que el usuario agrega sin tocar código
     }  # Cierra el diccionario de grupos elegibles
 
     def __init__(self, config: Config, client: HttpClient, reporter: TestReporter) -> None:  # Constructor: recibe config, cliente y reporter
@@ -260,9 +320,25 @@ class MarcaQAAgent:  # Define la clase MarcaQAAgent: orquesta las 26 pruebas de 
         response = self.client.get(self.config.base_url + "/")  # Pide la portada con el cliente HTTP
         self.homepage_html = response.body.decode("utf-8", errors="ignore")  # Guarda el HTML decodificado para reutilizarlo
 
-    def run(self, out_path: str, only: List[str] | None = None) -> int:  # Método run: ejecuta los grupos elegidos y guarda el reporte
-        """Ejecuta solo los grupos en only (o todos si only es None), guarda el reporte y devuelve 0/1."""  # Docstring: explica el método
+    def check_manual_cases(self, cases: List[ManualCase]) -> None:  # Método check_manual_cases: corre cada caso manual subido en JSON
+        """Transforma cada caso manual en prueba: status_200, contiene_texto o tiempo_max."""  # Docstring: explica el método
+        for case in cases:  # Recorre cada caso manual cargado del JSON
+            response = self.client.get(case.url)  # Pide la URL del caso con el cliente HTTP
+            html = response.body.decode("utf-8", errors="ignore")  # Decodifica el cuerpo a texto para buscar texto si hace falta
+            if case.tipo == "status_200":  # Si el tipo es status_200, valida que la URL responda 200
+                self.reporter.add(f"[{case.id}] {case.nombre}", response.status == 200, f"{case.url} HTTP {response.status}")  # Registra el resultado con su id
+            elif case.tipo == "contiene_texto":  # Si el tipo es contiene_texto, valida que la página contenga ese texto
+                self.reporter.add(f"[{case.id}] {case.nombre}", case.texto in html, f"busca '{case.texto}' en {case.url}")  # Registra si el texto apareció o no
+            elif case.tipo == "tiempo_max":  # Si el tipo es tiempo_max, valida que cargue en menos de X segundos
+                self.reporter.add(f"[{case.id}] {case.nombre}", response.elapsed_seconds < case.segundos, f"{response.elapsed_seconds:.2f}s < {case.segundos}s")  # Registra el tiempo medido contra el límite
+            else:  # Si el tipo no es ninguno de los 3 válidos, no se sabe cómo probarlo
+                self.reporter.add(f"[{case.id}] {case.nombre}", False, f"tipo desconocido: {case.tipo}")  # Registra la prueba como fallida con el tipo desconocido
+
+    def run(self, out_path: str, only: List[str] | None = None, manual_cases: List[ManualCase] | None = None) -> int:  # Método run: ejecuta los grupos elegidos y guarda el reporte
+        """Ejecuta solo los grupos en only (o todos si only es None), más los casos manuales, y devuelve 0/1."""  # Docstring: explica el método
         selected = set(only) if only else set(self.GROUPS.keys())  # Elige los grupos: los pedidos por el usuario, o todos si no pidió ninguno
+        if "manuales" in selected and manual_cases:  # Si eligió manuales y sí hay casos cargados, corre los manuales primero
+            self.check_manual_cases(manual_cases)  # Corre cada caso manual como prueba automatizada
         if "portada" in selected:  # Si el usuario eligió portada (o no eligió nada, que es todo)
             self.check_homepage()  # Bloque 1: prueba la portada (200, tiempo, título, SEO)
         if "secciones" in selected:  # Si el usuario eligió secciones
@@ -426,7 +502,8 @@ def parse_args(argv: List[str]):  # Función parse_args: lee --out, --only y --l
     """Lee --out, --only grupo1,grupo2 y --list; devuelve el objeto args con esos 3 valores."""  # Docstring: explica la función
     parser = argparse.ArgumentParser(description="Agente QA real — MARCA México")  # Crea el parser de argumentos con descripción
     parser.add_argument("--out", default="reporte.json", help="Ruta del reporte JSON")  # Agrega la opción --out con valor por defecto reporte.json
-    parser.add_argument("--only", default=None, help="Solo estos grupos, separados por coma: portada,secciones,contenido,articulo,feeds,carga,html")  # Agrega --only: elige qué grupos correr, los demás se saltan
+    parser.add_argument("--only", default=None, help="Solo estos grupos, separados por coma: portada,secciones,contenido,articulo,feeds,carga,html,manuales")  # Agrega --only: elige qué grupos correr, los demás se saltan
+    parser.add_argument("--casos", default=None, help="Archivo JSON con casos manuales a agregar, ej. casos_manuales.json")  # Agrega --casos: sube casos a mano y el sistema los vuelve automáticos
     parser.add_argument("--list", action="store_true", help="Solo lista los grupos disponibles y sale sin correr pruebas")  # Agrega --list: muestra los grupos y no corre nada
     args = parser.parse_args(argv)  # Parsea los argumentos recibidos y devuelve el objeto args
     return args  # Devuelve el objeto args con out, only y list
@@ -445,11 +522,15 @@ def main(argv: List[str] | None = None) -> int:  # Función main: arma todo y co
         if unknown:  # Si hay algún grupo desconocido, avisa y no corre nada
             print(f"Grupos desconocidos: {', '.join(unknown)}. Usa --list para ver los válidos.")  # Imprime cuáles no existen
             return 2  # Devuelve 2: error de uso (distinto de 1, que es "pruebas fallaron")
+    manual_cases: List[ManualCase] = []  # Empieza con la lista de casos manuales vacía
+    if args.casos:  # Si el usuario pasó --casos con un archivo, entra aquí
+        manual_cases = ManualCaseLoader.load(args.casos)  # Carga los casos manuales del JSON con el loader
+        print(f"Casos manuales cargados: {len(manual_cases)} de {args.casos}")  # Imprime cuántos casos manuales se cargaron
     config = Config()  # Crea la configuración con los valores por defecto de la clase
     client = HttpClient(config)  # Crea el cliente HTTP con esa configuración
     reporter = TestReporter()  # Crea el reporter vacío que guardará los resultados
     agent = MarcaQAAgent(config, client, reporter)  # Crea el agente con config, cliente y reporter
-    return agent.run(args.out, only)  # Corre solo los grupos elegidos, guarda el reporte y devuelve 0/1
+    return agent.run(args.out, only, manual_cases)  # Corre los grupos elegidos más los casos manuales, guarda el reporte y devuelve 0/1
 
 
 if __name__ == "__main__":  # Condición: solo corre main() si el archivo se ejecuta directo, no si se importa

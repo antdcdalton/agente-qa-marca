@@ -138,6 +138,39 @@ The native app cannot be tested automatically from a web page. It is tested by h
 
 Write down for each step: pass / fail / slow. That is your app report.
 
+## 9b. Section to upload manual cases (the system turns them into automated tests)
+
+Sometimes you need to add more cases without touching code. That is what `casos_manuales.json` is for.
+
+1. Open `casos_manuales.json` on your Mac with any text editor.
+2. Add a new case by copying this format (do not delete the existing ones unless you want to):
+
+```json
+{"id": "MAN-05", "nombre": "Sección Boxeo responde 200", "tipo": "status_200", "url": "https://www.marca.com/mx/boxeo.html"}
+```
+
+3. Types the system understands:
+
+| Type | What it does | Extra fields |
+|---|---|---|
+| `status_200` | The URL must return 200 | none |
+| `contiene_texto` | The page must contain that text | `"texto": "Toluca"` |
+| `tiempo_max` | The page must load in under X seconds | `"segundos": 4` |
+
+4. Run only your manual cases:
+
+```bash
+python3 agente_qa_marca.py --only manuales --casos casos_manuales.json --out reporte-manuales.json
+```
+
+5. Or run everything (26 automatic + your manual cases):
+
+```bash
+python3 agente_qa_marca.py --casos casos_manuales.json --out reporte.json
+```
+
+With the 4 example cases, the total goes from 26/26 to 30/30. If a case is incomplete or the type does not exist, the agent skips it, tells you, and keeps going with the rest; it does not break the whole run.
+
 ## 10. Troubleshooting
 
 | Problem | What to do |
