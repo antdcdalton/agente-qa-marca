@@ -236,6 +236,16 @@ class MarcaQAAgent:  # Define la clase MarcaQAAgent: orquesta las 26 pruebas de 
         "Videos": "/videos.html",  # Sección Videos y su ruta
     }  # Cierra el diccionario de secciones
 
+    GROUPS = {  # Constante de clase: los 7 grupos que el usuario puede elegir con --only
+        "portada": "9 pruebas: portada 200, tiempo, título, SEO",  # Grupo portada: qué pruebas incluye
+        "secciones": "7 pruebas: las 7 secciones en 200",  # Grupo secciones: qué pruebas incluye
+        "contenido": "3 pruebas: artículos, Liga MX, Selección",  # Grupo contenido: qué pruebas incluye
+        "articulo": "1 prueba: abre un artículo real",  # Grupo articulo: qué pruebas incluye
+        "feeds": "2 pruebas: RSS y robots.txt",  # Grupo feeds: qué pruebas incluye
+        "carga": "2 pruebas: carga ligera 10/10 y p95",  # Grupo carga: qué pruebas incluye
+        "html": "2 pruebas: H1 e imágenes sin alt",  # Grupo html: qué pruebas incluye
+    }  # Cierra el diccionario de grupos elegibles
+
     def __init__(self, config: Config, client: HttpClient, reporter: TestReporter) -> None:  # Constructor: recibe config, cliente y reporter
         """Guarda las 3 dependencias; el agente no crea nada por dentro (mejor para probar)."""  # Docstring: explica el constructor
         self.config = config  # Guarda la configuración (URLs y umbrales) en la instancia
@@ -243,18 +253,43 @@ class MarcaQAAgent:  # Define la clase MarcaQAAgent: orquesta las 26 pruebas de 
         self.reporter = reporter  # Guarda el reporter donde se anotan los resultados
         self.homepage_html = ""  # Guarda el HTML de la portada para reutilizarlo sin volver a pedirlo
 
-    def run(self, out_path: str) -> int:  # Método run: ejecuta todas las pruebas en orden y guarda el reporte
-        """Ejecuta los 7 bloques de pruebas, guarda el reporte y devuelve 0/1."""  # Docstring: explica el método
-        self.check_homepage()  # Bloque 1: prueba la portada (200, tiempo, título, SEO)
-        self.check_sections()  # Bloque 2: prueba las 7 secciones de regresión
-        self.check_content()  # Bloque 3: prueba que la portada tenga contenido real
-        self.check_first_article()  # Bloque 4: abre un artículo real de la portada
-        self.check_feeds()  # Bloque 5: prueba RSS y robots.txt
-        self.check_light_load()  # Bloque 6: prueba carga ligera de 10 peticiones
-        self.check_html_quality()  # Bloque 7: revisa H1 e imágenes sin alt
+    def ensure_homepage(self) -> None:  # Método ensure_homepage: carga la portada solo si aún no se cargó
+        """Si homepage_html está vacío, pide la portada sin registrar pruebas (para grupos que la necesitan)."""  # Docstring: explica el método
+        if self.homepage_html:  # Si ya hay HTML guardado, no hace nada
+            return  # Sale del método: la portada ya está cargada
+        response = self.client.get(self.config.base_url + "/")  # Pide la portada con el cliente HTTP
+        self.homepage_html = response.body.decode("utf-8", errors="ignore")  # Guarda el HTML decodificado para reutilizarlo
+
+    def run(self, out_path: str, only: List[str] | None = None) -> int:  # Método run: ejecuta los grupos elegidos y guarda el reporte
+        """Ejecuta solo los grupos en only (o todos si only es None), guarda el reporte y devuelve 0/1."""  # Docstring: explica el método
+        selected = set(only) if only else set(self.GROUPS.keys())  # Elige los grupos: los pedidos por el usuario, o todos si no pidió ninguno
+        if "portada" in selected:  # Si el usuario eligió portada (o no eligió nada, que es todo)
+            self.check_homepage()  # Bloque 1: prueba la portada (200, tiempo, título, SEO)
+        if "secciones" in selected:  # Si el usuario eligió secciones
+            self.check_sections()  # Bloque 2: prueba las 7 secciones de regresión
+        if "contenido" in selected:  # Si el usuario eligió contenido
+            self.ensure_homepage()  # Carga la portada sin registrar pruebas, porque contenido la necesita
+            self.check_content()  # Bloque 3: prueba que la portada tenga contenido real
+        if "articulo" in selected:  # Si el usuario eligió articulo
+            self.ensure_homepage()  # Carga la portada sin registrar pruebas, porque el artículo sale de ahí
+            self.check_first_article()  # Bloque 4: abre un artículo real de la portada
+        if "feeds" in selected:  # Si el usuario eligió feeds
+            self.check_feeds()  # Bloque 5: prueba RSS y robots.txt
+        if "carga" in selected:  # Si el usuario eligió carga
+            self.check_light_load()  # Bloque 6: prueba carga ligera de 10 peticiones
+        if "html" in selected:  # Si el usuario eligió html
+            self.ensure_homepage()  # Carga la portada sin registrar pruebas, porque HTML la necesita
+            self.check_html_quality()  # Bloque 7: revisa H1 e imágenes sin alt
         data = self.reporter.save_json(self.config.base_url + "/", out_path)  # Guarda el reporte JSON y toma el dict devuelto
         print(f"\nRESULTADO: {data['passed']}/{data['total']} pasaron. Reporte: {out_path}")  # Imprime el resumen final en pantalla
         return 0 if data["passed"] == data["total"] else 1  # Devuelve 0 si todo pasó, 1 si algo falló (código de salida)
+
+    @classmethod  # Decorador: método de clase, se llama como MarcaQAAgent.list_groups()
+    def list_groups(cls) -> None:  # Método list_groups: imprime los 7 grupos elegibles con --only
+        """Imprime cada grupo y cuántas pruebas trae, para que el usuario elija."""  # Docstring: explica el método
+        print("Grupos disponibles con --only:")  # Imprime el encabezado de la lista
+        for name, description in cls.GROUPS.items():  # Recorre cada grupo y su descripción
+            print(f"  {name}: {description}")  # Imprime el nombre del grupo y qué pruebas trae
 
     def check_homepage(self) -> None:  # Método check_homepage: prueba la portada y guarda su HTML
         """Pide la portada y valida status, tiempo, título, SEO, idioma y viewport."""  # Docstring: explica el método
@@ -387,22 +422,34 @@ class MarcaQAAgent:  # Define la clase MarcaQAAgent: orquesta las 26 pruebas de 
 # Buena práctica: main() es corto, no tiene lógica de pruebas; eso vive en
 # MarcaQAAgent. Así el archivo se puede importar sin correr las pruebas.
 # ============================================================================
-def parse_args(argv: List[str]) -> str:  # Función parse_args: lee --out de la terminal y devuelve la ruta
-    """Lee --out <archivo> de argv; si no viene, usa reporte.json por defecto."""  # Docstring: explica la función
+def parse_args(argv: List[str]):  # Función parse_args: lee --out, --only y --list de la terminal
+    """Lee --out, --only grupo1,grupo2 y --list; devuelve el objeto args con esos 3 valores."""  # Docstring: explica la función
     parser = argparse.ArgumentParser(description="Agente QA real — MARCA México")  # Crea el parser de argumentos con descripción
     parser.add_argument("--out", default="reporte.json", help="Ruta del reporte JSON")  # Agrega la opción --out con valor por defecto reporte.json
+    parser.add_argument("--only", default=None, help="Solo estos grupos, separados por coma: portada,secciones,contenido,articulo,feeds,carga,html")  # Agrega --only: elige qué grupos correr, los demás se saltan
+    parser.add_argument("--list", action="store_true", help="Solo lista los grupos disponibles y sale sin correr pruebas")  # Agrega --list: muestra los grupos y no corre nada
     args = parser.parse_args(argv)  # Parsea los argumentos recibidos y devuelve el objeto args
-    return args.out  # Devuelve la ruta del reporte elegida por el usuario
+    return args  # Devuelve el objeto args con out, only y list
 
 
 def main(argv: List[str] | None = None) -> int:  # Función main: arma todo y corre el agente, devuelve 0/1
-    """Crea Config + HttpClient + TestReporter + MarcaQAAgent y corre run()."""  # Docstring: explica la función
-    out_path = parse_args(sys.argv[1:] if argv is None else argv)  # Lee --out de la terminal, o usa argv si se llamó desde código
+    """Crea Config + HttpClient + TestReporter + MarcaQAAgent y corre run() con los grupos elegidos."""  # Docstring: explica la función
+    args = parse_args(sys.argv[1:] if argv is None else argv)  # Lee --out, --only y --list de la terminal, o usa argv si se llamó desde código
+    if args.list:  # Si el usuario pasó --list, solo quiere ver los grupos disponibles
+        MarcaQAAgent.list_groups()  # Imprime los 7 grupos con su descripción
+        return 0  # Sale con 0: listar no es un fallo
+    only = None  # Empieza con only en None: eso significa correr todos los grupos
+    if args.only:  # Si el usuario pasó --only con texto, entra aquí
+        only = [g.strip() for g in args.only.split(",") if g.strip()]  # Parte por coma, quita espacios y descarta vacíos: "portada, feeds" -> ["portada", "feeds"]
+        unknown = [g for g in only if g not in MarcaQAAgent.GROUPS]  # Busca grupos que no existen en GROUPS
+        if unknown:  # Si hay algún grupo desconocido, avisa y no corre nada
+            print(f"Grupos desconocidos: {', '.join(unknown)}. Usa --list para ver los válidos.")  # Imprime cuáles no existen
+            return 2  # Devuelve 2: error de uso (distinto de 1, que es "pruebas fallaron")
     config = Config()  # Crea la configuración con los valores por defecto de la clase
     client = HttpClient(config)  # Crea el cliente HTTP con esa configuración
     reporter = TestReporter()  # Crea el reporter vacío que guardará los resultados
     agent = MarcaQAAgent(config, client, reporter)  # Crea el agente con config, cliente y reporter
-    return agent.run(out_path)  # Corre las 26 pruebas, guarda el reporte y devuelve 0/1
+    return agent.run(args.out, only)  # Corre solo los grupos elegidos, guarda el reporte y devuelve 0/1
 
 
 if __name__ == "__main__":  # Condición: solo corre main() si el archivo se ejecuta directo, no si se importa
