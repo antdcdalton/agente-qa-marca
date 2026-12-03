@@ -171,6 +171,28 @@ python3 agente_qa_marca.py --casos casos_manuales.json --out reporte.json
 
 With the 4 example cases, the total goes from 26/26 to 30/30. If a case is incomplete or the type does not exist, the agent skips it, tells you, and keeps going with the rest; it does not break the whole run.
 
+## 9c. Business flows: what a real user does inside the page
+
+The HTTP agent (`agente_qa_marca.py`) only requests URLs and reads HTML. Business flows — pressing buttons, entering a module, opening an article, logging in, registering a user — need a real browser. That is what `flujos_negocio.py` (Playwright) is for.
+
+Flows are also written in JSON, in `flujos_negocio.json`, without touching code. Actions it understands: `ir_a`, `click_texto`, `click_selector`, `escribir`, `verificar_texto`, `verificar_url_contiene`, `volver`, `esperar_segundos`.
+
+Example flows included (read-only, safe in production):
+
+- **FLUJO-01:** Home → Fútbol → first article
+- **FLUJO-02:** Home → Últimas noticias → search for Toluca
+- **FLUJO-03:** Home → Reject cookies → detects the blocking modal (the known bug)
+
+To run them on your Mac:
+
+```bash
+pip install playwright
+playwright install chromium
+python3 flujos_negocio.py --flujos flujos_negocio.json --out reporte-flujos.json
+```
+
+Golden rule: read-only flows can run in production. Write flows — login, user registration, create, pay, delete — **never** in production with real data. They run against a test environment, with a test user, and the password via environment variables, never written in the file. The login/registration template is in `flujos_login_alta_ejemplo.md`.
+
 ## 10. Troubleshooting
 
 | Problem | What to do |

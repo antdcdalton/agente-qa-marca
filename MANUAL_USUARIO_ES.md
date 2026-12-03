@@ -181,6 +181,28 @@ python3 agente_qa_marca.py --casos casos_manuales.json --out reporte.json
 
 Con los 4 casos de ejemplo, el total pasa de 26/26 a 30/30. Si un caso está incompleto o el tipo no existe, el agente lo salta, te avisa y sigue con los demás, no rompe toda la corrida.
 
+## 9c. Flujos de negocio: lo que hace un usuario dentro de la página
+
+El agente HTTP (`agente_qa_marca.py`) solo pide URLs y lee el HTML. Los flujos de negocio —apretar botones, entrar a un módulo, abrir un artículo, hacer login, dar de alta un usuario— necesitan un navegador de verdad. Para eso está `flujos_negocio.py` (Playwright).
+
+Los flujos también se escriben en JSON, en `flujos_negocio.json`, sin tocar código. Acciones que entiende: `ir_a`, `click_texto`, `click_selector`, `escribir`, `verificar_texto`, `verificar_url_contiene`, `volver`, `esperar_segundos`.
+
+Flujos de ejemplo ya incluidos (solo lectura, seguros en producción):
+
+- **FLUJO-01:** Portada → Fútbol → primer artículo
+- **FLUJO-02:** Portada → Últimas noticias → busca Toluca
+- **FLUJO-03:** Portada → Rechazar cookies → detecta el modal que bloquea (el bug conocido)
+
+Para correrlos en tu Mac:
+
+```bash
+pip install playwright
+playwright install chromium
+python3 flujos_negocio.py --flujos flujos_negocio.json --out reporte-flujos.json
+```
+
+Regla de oro: los flujos de lectura sí se corren en producción. Los de escritura —login, alta de usuarios, crear, pagar, borrar— **nunca** en producción con datos reales. Van contra un entorno de pruebas, con usuario de pruebas, y la clave por variables de entorno, nunca escrita en el archivo. La plantilla de login y alta está en `flujos_login_alta_ejemplo.md`.
+
 ## 10. Solución de problemas
 
 | Problema | Qué hacer |
