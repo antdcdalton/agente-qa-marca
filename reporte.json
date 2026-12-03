@@ -1,7 +1,7 @@
 {
   "target": "https://www.marca.com/mx/",
-  "started_utc": "2026-12-03T05:42:42.764428+00:00",
-  "finished_utc": "2026-12-03T05:43:16.699485+00:00",
+  "started_utc": "2026-12-03T06:04:05.224406+00:00",
+  "finished_utc": "2026-12-03T06:04:21.488274+00:00",
   "passed": 26,
   "failed": 0,
   "total": 26,
@@ -9,12 +9,12 @@
     {
       "name": "Portada responde 200",
       "passed": true,
-      "detail": "HTTP 200 en 0.97s, 563360 bytes"
+      "detail": "HTTP 200 en 1.41s, 561467 bytes"
     },
     {
       "name": "Portada carga en menos de 5s",
       "passed": true,
-      "detail": "0.97s"
+      "detail": "1.41s"
     },
     {
       "name": "Título contiene MARCA México",
@@ -54,37 +54,37 @@
     {
       "name": "Sección Fútbol responde 200",
       "passed": true,
-      "detail": "/futbol.html HTTP 200 en 11.62s"
+      "detail": "/futbol.html HTTP 200 en 2.01s"
     },
     {
       "name": "Sección Liga MX responde 200",
       "passed": true,
-      "detail": "/futbol/liga-mx.html HTTP 200 en 3.35s"
+      "detail": "/futbol/liga-mx.html HTTP 200 en 2.26s"
     },
     {
       "name": "Sección Motor responde 200",
       "passed": true,
-      "detail": "/motor.html HTTP 200 en 1.64s"
+      "detail": "/motor.html HTTP 200 en 0.92s"
     },
     {
       "name": "Sección Otros deportes responde 200",
       "passed": true,
-      "detail": "/otros-deportes.html HTTP 200 en 0.71s"
+      "detail": "/otros-deportes.html HTTP 200 en 0.88s"
     },
     {
       "name": "Sección Actualidad responde 200",
       "passed": true,
-      "detail": "/actualidad.html HTTP 200 en 1.61s"
+      "detail": "/actualidad.html HTTP 200 en 1.09s"
     },
     {
       "name": "Sección Trending responde 200",
       "passed": true,
-      "detail": "/trending.html HTTP 200 en 0.96s"
+      "detail": "/trending.html HTTP 200 en 0.69s"
     },
     {
       "name": "Sección Videos responde 200",
       "passed": true,
-      "detail": "/videos.html HTTP 200 en 6.15s"
+      "detail": "/videos.html HTTP 200 en 1.15s"
     },
     {
       "name": "Portada tiene al menos 50 enlaces a artículos",
@@ -104,12 +104,12 @@
     {
       "name": "Artículo real abre 200",
       "passed": true,
-      "detail": "https://www.marca.com/mx/futbol/liga-mx/2026/12/03/israel-reyes-rechaza-abogados-fmf-toma-decision-s HTTP 200 en 0.90s"
+      "detail": "https://www.marca.com/mx/futbol/liga-mx/2026/12/03/israel-reyes-rechaza-abogados-fmf-toma-decision-s HTTP 200 en 0.70s"
     },
     {
       "name": "RSS de portada responde 200 y es XML",
       "passed": true,
-      "detail": "HTTP 200 en 2.54s"
+      "detail": "HTTP 200 en 2.18s"
     },
     {
       "name": "robots.txt responde 200",
@@ -119,12 +119,12 @@
     {
       "name": "Carga ligera: 10/10 peticiones 200",
       "passed": true,
-      "detail": "10/10 OK, p95 2.64s, total 2.83s"
+      "detail": "10/10 OK, p95 2.46s, total 2.50s"
     },
     {
       "name": "Carga ligera: p95 menor a 5s",
       "passed": true,
-      "detail": "p95 2.64s"
+      "detail": "p95 2.46s"
     },
     {
       "name": "HTML tiene al menos un H1",
@@ -134,7 +134,7 @@
     {
       "name": "Imágenes con alt (menos del 20% sin alt)",
       "passed": true,
-      "detail": "60 imgs, 0 sin alt"
+      "detail": "61 imgs, 0 sin alt"
     }
   ]
 }
